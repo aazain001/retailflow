@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw
+    database: RETAILFLOW
+    schema: RAW
+    loader: s3_copy
+    tables:
+      - name: raw_orders
+        description: Orders as landed from S3, one row per order line in the source file.
+        columns:
+          - name: order_id
+            tests: [not_null]
+          - name: order_date
+            tests: [not_null]
+      - name: raw_customers
+        description: Customers as landed from S3.
+        columns:
+          - name: customer_id
+            tests: [not_null, unique]
+      - name: raw_products
+        description: Product catalogue as landed from S3.
+        columns:
+          - name: product_id
+            tests: [not_null, unique]

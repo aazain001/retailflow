@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: One row per customer, with lifetime orders and revenue.
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+      - name: lifetime_revenue
+        tests: [not_null]
+  - name: dim_products
+    description: One row per product.
+    columns:
+      - name: product_id
+        tests: [not_null, unique]
+      - name: category
+        tests: [not_null]
+  - name: fact_orders
+    description: One row per order, revenue for completed/delivered/shipped orders only.
+    columns:
+      - name: order_id
+        tests: [not_null, unique]
+      - name: revenue
+        tests: [not_null]
+      - name: order_status
+        tests:
+          - accepted_values:
+              values: ['completed', 'delivered', 'shipped']

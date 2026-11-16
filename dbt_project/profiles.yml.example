@@ -1,0 +1,15 @@
+# Copy this file to ~/.dbt/profiles.yml (NOT into this repo) and fill in your values.
+# Never commit a real profiles.yml — see .gitignore.
+retailflow:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'RETAILFLOW_DEV') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'RETAILFLOW') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'RETAILFLOW_WH_XS') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'DEV') }}"
+      threads: 4
