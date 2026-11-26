@@ -12,17 +12,24 @@
 -- Folder layout this expects (see README, Daily ingestion):
 --   s3://<your-bucket>/retailflow/raw/orders/date=<YYYY-MM-DD>/orders.csv
 
-COPY INTO RETAILFLOW.RAW.RAW_ORDERS
+-- NOTE: the column list is required. The RAW tables have an extra
+-- _loaded_at column (DEFAULT CURRENT_TIMESTAMP()) that the CSVs do not
+-- have, so a plain positional COPY fails with "Number of columns in file
+-- does not match that of the corresponding table". Listing the file's
+-- columns explicitly lets _loaded_at fill itself in automatically.
+-- (MATCH_BY_COLUMN_NAME + PARSE_HEADER was tried and kept erroring, so
+-- the explicit column list is the reliable approach here.)
+COPY INTO RETAILFLOW.RAW.RAW_ORDERS (order_id, customer_id, product_id, order_date, quantity, unit_price, order_status)
     FROM @RETAILFLOW.RAW.S3_LANDING/orders/date=<YYYY-MM-DD>/
     FILE_FORMAT = (TYPE = 'CSV' SKIP_HEADER = 1 FIELD_OPTIONALLY_ENCLOSED_BY = '"')
     ON_ERROR = 'SKIP_FILE';
 
-COPY INTO RETAILFLOW.RAW.RAW_CUSTOMERS
+COPY INTO RETAILFLOW.RAW.RAW_CUSTOMERS (customer_id, customer_name, email, city, country, signup_date)
     FROM @RETAILFLOW.RAW.S3_LANDING/customers/date=<YYYY-MM-DD>/
     FILE_FORMAT = (TYPE = 'CSV' SKIP_HEADER = 1 FIELD_OPTIONALLY_ENCLOSED_BY = '"')
     ON_ERROR = 'SKIP_FILE';
 
-COPY INTO RETAILFLOW.RAW.RAW_PRODUCTS
+COPY INTO RETAILFLOW.RAW.RAW_PRODUCTS (product_id, product_name, category, sub_category, list_price)
     FROM @RETAILFLOW.RAW.S3_LANDING/products/date=<YYYY-MM-DD>/
     FILE_FORMAT = (TYPE = 'CSV' SKIP_HEADER = 1 FIELD_OPTIONALLY_ENCLOSED_BY = '"')
     ON_ERROR = 'SKIP_FILE';

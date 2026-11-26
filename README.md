@@ -5,6 +5,9 @@ raw files in AWS S3 → Snowflake RAW → dbt staging / intermediate / marts →
 one unified Streamlit dashboard (fixed KPIs + charts on top, LLM box below).
 Power BI in Fabric remains the optional Phase 3 executive view — see below.
 
+1. \*\*Status (Nov 2026): core complete — S3 → Snowflake → dbt → Streamlit
+dashboard live with real numbers, LLM box working (Groq free tier).\*\*
+
 This is the Snowflake + dbt counterpart to a Microsoft Fabric project
 (PySpark / Delta Lake / medallion / Power BI, DP-600). Same business questions,
 different stack — so the trade-offs are real, not just tool names.
@@ -30,7 +33,7 @@ CSV files
 ## Models
 
 | Layer | Models | Why it matters |
-|---|---|---|
+| --- | --- | --- |
 | Staging | `stg_orders`, `stg_customers`, `stg_products` | Types, dedupe, no business logic |
 | Intermediate | `int_order_lines` | One grain, one join, reused by marts |
 | Marts | `dim_customers`, `dim_products`, `fact_orders` | Star schema, the only tables BI / LLM may use |
@@ -81,7 +84,9 @@ Two ingestion options, both in `aws/` — pick one, don't run both on the same f
 - **Option B — Scheduled COPY (`aws/daily_load.sql`, simpler to show):**
   At 06:00 IST, load only the new date folder. Replace `<YYYY-MM-DD>` with
   that date. Note: plain COPY does not track files like Snowpipe does,
-  so check COPY_HISTORY before re-running a date.
+  so check COPY\_HISTORY before re-running a date. The COPY uses an explicit
+  column list because the RAW tables have an extra `_loaded_at` column the
+  CSVs do not have.
 
 Then the daily timer runs dbt (`.github/workflows/dbt-schedule.yml`,
 `00:30 UTC = 06:00 IST`, plus manual `workflow_dispatch`):
@@ -104,11 +109,12 @@ mart is not silently updated with bad data.
 2. Copy `dbt_project/profiles.yml.example` to `~/.dbt/profiles.yml`
    (never into this repo) and fill in your Snowflake values.
 3. Install dbt for Snowflake, then from `dbt_project/`:
-   ```bash
+
+```bash
    dbt deps
    dbt build
    dbt docs generate && dbt docs serve
-   ```
+```
 
 ## Setup — Phase 2
 
@@ -119,15 +125,19 @@ cp ../.env.example ../.env   # fill in keys, never commit .env
 streamlit run app.py
 ```
 
+LLM key: free Groq key at console.groq.com — set `LLM_API_KEY`,
+`LLM_BASE_URL=https://api.groq.com/openai/v1` and
+`LLM_MODEL=openai/gpt-oss-120b` in `.env`. No card needed.
+
 ## Tech
 
 AWS S3 · Snowflake · dbt Core · SQL · Python · Streamlit · LLM text-to-SQL
 · GitHub Actions · Power BI
 
-## Resume bullets (use after it runs end-to-end)
+## Resume bullets
 
 - Built an end-to-end ELT pipeline on AWS S3, Snowflake and dbt Core,
-  modelling 1M+ orders into a star-schema warehouse for Power BI reporting
+  modelling e-commerce orders into a star-schema warehouse
 - Modelled `dim_customers`, `dim_products` and `fact_orders` with dbt,
   adding data tests, SCD Type 2 snapshots and incremental loads for
   late-arriving orders
